@@ -27,7 +27,7 @@ Routines to support the specextract tool.
 
 __modulename__ = "_tools.specextract"
 __toolname__ = "specextract"
-__revision__ = "5 June 2026"
+__revision__ = "11 December 2026"
 
 import os
 import sys
@@ -465,7 +465,7 @@ data with chandra_repro or add the keywords to the event file(s) with r4_header_
                     raise IOError(f"{file} has zero counts in the \
 'energy_wmap={ewmap_range_check}' eV range needed to generate a weights map.") from exc
 
-                if isinstance(resp_pos_type,str) and resp_pos_type.upper() == "REGION" and all([not refcoord_check, not weights_check, ewmap_range_check is None]):
+                if isinstance(resp_pos_type,str) and resp_pos_type.upper() == "REGION" and all([not refcoord_check, not weights_check]):
                     return True, 0
 
             return False
@@ -1630,7 +1630,7 @@ Source stack={src_count}     {key} stack={count}")
                         if "bkg" == srcbkg:
                             full_outroot = f"{outdir}{outhead}{srcbkg}"
                         else:
-                            full_outroot = f"{outdir}{outhead.rstrip('_')}"
+                            full_outroot = f"{outdir}{outhead.removesuffix('_')}"
 
 
                 # If asol and not asphist files were input to
@@ -1777,13 +1777,22 @@ block corresponding to the source region location will be used.\n")
                 ### responses while 'resp_pos=region' so that a unit image may be
                 ### generated as a weights map.
                 if weight == "yes" and resp_pos.lower() == "region":
+                    ewmap = common_args["ewmap"]
+
                     _, cts = self._check_event_stats(fullfile, refcoord_check=False,
                                                      weights_check=False, ewmap_range_check=None,
                                                      resp_pos_type=resp_pos)
 
-                    if cts > 0:
+                    _, cts_ewmap = self._check_event_stats(fullfile, refcoord_check=False, weights_check=False, ewmap_range_check=ewmap, resp_pos_type=resp_pos)
+
+                    if cts_ewmap > 0:
                         arg_dict["zero_counts"] = False
                     else:
+                        if cts > 0:
+                            v0(f"WARNING: There are {cts} events in {fullfile} but \
+zero counts in the 'energy_wmap={ewmap}' eV range.  Expand the 'energy_wmap' range to \
+include events in the extraction region, otherwise a uniform weights map will be assumed.\n")
+
                         arg_dict["zero_counts"] = True
 
                 # determine hydrogen column density based on extraction region centroid
